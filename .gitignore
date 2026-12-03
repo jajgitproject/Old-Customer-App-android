@@ -12,3 +12,15 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Signing material and credentials: never commit
+*.jks
+*.keystore
+keystore.properties
+ecocustomerapp.json
+*-service-account*.json
+
+# Build outputs
+app/release/
+*.apk
+*.aab

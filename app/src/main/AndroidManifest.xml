@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.ecocustomerapp">
+    xmlns:tools="http://schemas.android.com/tools">
     <!--
          The ACCESS_COARSE/FINE_LOCATION permissions are not required to use
          Google Maps Android API v2, but you must specify either coarse or fine
@@ -9,10 +8,15 @@
     -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- No ads in this app: drop the advertising ID permissions Firebase Analytics adds, so the
+         Play Console "Advertising ID" declaration can be answered "No". -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
 
     <application
         android:name=".EcoApplication"
@@ -26,7 +30,7 @@
         android:theme="@style/AppTheme">
         <activity
             android:name=".ui.reset.ResetActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity android:name=".ui.entity.Entity" />
         <activity android:name=".ui.password.ForgetPassword" />
         <activity android:name=".ui.verification.VerificationActivity" />
@@ -85,11 +89,11 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- Bound service used only while the app is visible; never a foreground service. -->
         <service
             android:name=".utils.location.LocationUpdatesService"
             android:enabled="true"
-            android:foregroundServiceType="location"
-            tools:targetApi="q" />
+            android:exported="false" />
         <!--
  Set custom default icon. This is used when no icon is set for incoming notification messages.
      See README(https://goo.gl/l4GJaQ) for more.

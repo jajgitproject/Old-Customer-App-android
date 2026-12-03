@@ -46,7 +46,6 @@ import com.ecocustomerapp.di.component.DaggerServiceComponent;
 import com.ecocustomerapp.di.component.FragmentComponent;
 import com.ecocustomerapp.di.component.ServiceComponent;
 import com.ecocustomerapp.di.module.FragmentModule;
-import com.ecocustomerapp.di.module.ServiceModule;
 import com.ecocustomerapp.ui.main.MainActivity;
 import com.ecocustomerapp.ui.splash.SplashActivity;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -165,7 +164,9 @@ public class LocationUpdatesService extends Service {
             if (provider.equals(LocationManager.GPS_PROVIDER)) {
                 dataManager.setGPSStatus(false);
                 notifyLocationProviderStatusUpdated(false);
-                startActivity();
+                // The service only runs while the app is visible, so bringing the splash screen
+                // back (which re-runs the GPS check) is still allowed here.
+                openSplashScreen();
             }
 
         }
@@ -183,7 +184,6 @@ public class LocationUpdatesService extends Service {
     private ServiceComponent getBuildComponent() {
         return DaggerServiceComponent.builder()
                 .appComponent(((EcoApplication)(getApplicationContext())).appComponent)
-                .serviceModule(new ServiceModule(this))
                 .build();
     }
 
@@ -269,13 +269,13 @@ public class LocationUpdatesService extends Service {
     public boolean onUnbind(Intent intent) {
         Timber.i("Last client unbound from service");
 
-        // Called when the last client (MainBaseActivity in case of this sample) unbinds from this
-        // service. If this method is called due to a configuration change in MainBaseActivity, we
-        // do nothing. Otherwise, we make this service a foreground service.
-        if (!mChangingConfiguration && dataManager.getRequestingLocationUpdate()) {
-            Timber.i("Starting foreground service");
-
-            startForeground(NOTIFICATION_ID, getNotification());
+        // The customer app only needs location while the app is visible. Instead of promoting
+        // this service to a location foreground service (which needs FOREGROUND_SERVICE_LOCATION
+        // and a Play Console declaration on Android 14+), stop updates when the UI goes away.
+        // MainActivity binds again in onStart() and location updates resume.
+        if (!mChangingConfiguration) {
+            removeLocationUpdates();
+            stopSelf();
         }
         return true; // Ensures onRebind() is called when a client re-binds.
     }
@@ -284,11 +284,12 @@ public class LocationUpdatesService extends Service {
     public void onDestroy() {
         mServiceHandler.removeCallbacksAndMessages(null);
         Timber.i("Location service destroyed");
-        startActivity();
+        // Previously relaunched SplashActivity here. Starting activities from the background is
+        // blocked on Android 10+ and would reopen the app unexpectedly on older versions.
         super.onDestroy();
     }
 
-    private void startActivity() {
+    private void openSplashScreen() {
         Intent intent = new Intent(this, SplashActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
@@ -362,7 +363,7 @@ public class LocationUpdatesService extends Service {
 
         // The PendingIntent to launch activity.
         PendingIntent activityPendingIntent = PendingIntent.getActivity(this, 0,
-                new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT);
+                new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder builder = new Notification.Builder(this)
                 .setContentIntent(activityPendingIntent)

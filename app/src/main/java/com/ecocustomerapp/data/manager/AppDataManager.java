@@ -98,18 +98,10 @@ public class AppDataManager implements DataManager {
 
     @Override
     public Observable<Permission> seedLocationPermission(AppCompatActivity activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return new RxPermissions(activity).setLogging(true).requestEach(Manifest.permission.ACCESS_FINE_LOCATION);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            return new RxPermissions(activity).setLogging(true).requestEach(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION);
-        } else {
-            return new RxPermissions(activity).setLogging(true).requestEach(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-    }
-
-    @Override
-    public Observable<Permission> seedBackgroundLocationPermission(AppCompatActivity activity) {
-        return new RxPermissions(activity).setLogging(true).requestEach(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+        // Foreground ("while using the app") location only; the customer app never needs
+        // background location. Android 12+ requires FINE and COARSE to be requested together.
+        return new RxPermissions(activity).setLogging(true).requestEach(
+                Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
     @Override

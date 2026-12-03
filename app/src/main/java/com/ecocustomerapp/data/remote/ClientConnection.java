@@ -4,10 +4,6 @@ import com.ecocustomerapp.BuildConfig;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import org.simpleframework.xml.Serializer;
-import org.simpleframework.xml.convert.AnnotationStrategy;
-import org.simpleframework.xml.core.Persister;
-import org.simpleframework.xml.strategy.Strategy;
 
 import java.util.concurrent.TimeUnit;
 
@@ -40,12 +36,8 @@ public class ClientConnection {
 
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         // set your desired log level
-        logging.level(HttpLoggingInterceptor.Level.BODY);
-
-
-        Strategy strategy = new AnnotationStrategy();
-
-        Serializer serializer = new Persister(strategy);
+        // Never log request/response bodies (passwords, OTPs, tokens) in release builds.
+        logging.level(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BODY : HttpLoggingInterceptor.Level.NONE);
 
         OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
         // add your other interceptors …

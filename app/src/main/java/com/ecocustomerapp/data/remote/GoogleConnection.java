@@ -32,7 +32,7 @@ public class GoogleConnection {
 
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
             // set your desired log level
-            logging.level(level);
+            logging.level(BuildConfig.DEBUG ? level : HttpLoggingInterceptor.Level.NONE);
 
             OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
             // add your other interceptors …

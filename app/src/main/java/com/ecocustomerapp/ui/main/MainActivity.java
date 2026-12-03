@@ -16,6 +16,12 @@
 
 package com.ecocustomerapp.ui.main;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.appcompat.app.AlertDialog;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 
 import android.app.Activity;
@@ -61,6 +67,8 @@ import com.google.android.material.navigation.NavigationView;
  * @since 15/6/19.
  */
 public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewModel> implements MainNavigator, NavigationView.OnNavigationItemSelectedListener, FragmentCallback {
+
+    private static final int REQUEST_CODE_NOTIFICATIONS = 1001;
     private static final String TAG = MainActivity.class.getSimpleName();
 
     private ActivityMainBinding mActivityMainBinding;
@@ -205,6 +213,30 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
         mActivityMainBinding.setViewModel(mViewModel);
         mViewModel.setBinding(mActivityMainBinding);
         setUp();
+        requestNotificationPermissionIfNeeded();
+    }
+
+    /** Android 13+ requires a runtime grant before booking/driver notifications can be shown. */
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_CODE_NOTIFICATIONS);
+        }
+    }
+
+    /** Play User Data policy: users must be able to start account deletion from inside the app. */
+    private void confirmDeleteAccount() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_account)
+                .setMessage(R.string.delete_account_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete_account_continue, (dialog, which) -> {
+                    Intent deleteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.DELETE_ACCOUNT_URL));
+                    startActivity(deleteIntent);
+                })
+                .show();
     }
 
 
@@ -300,6 +332,9 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
                 break;
             case R.id.nav_support:
                 startActivity(new Intent(Intent.ACTION_DIAL).setData(Uri.parse("tel:01140794079")));
+                break;
+            case R.id.nav_delete_account:
+                confirmDeleteAccount();
                 break;
             case R.id.nav_about_us:
                 Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ecorentacar.com/about-us/"));

@@ -1,233 +1,161 @@
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-kapt'
-apply plugin: 'kotlin-parcelize'
 apply plugin: 'com.google.firebase.appdistribution'
 
+// Release signing is read from keystore.properties (never committed) or from
+// environment variables in CI. See keystore.properties.example.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String key, String env ->
+    keystoreProps.getProperty(key) ?: System.getenv(env)
+}
+def releaseStoreFile = signingValue('storeFile', 'ECO_UPLOAD_STORE_FILE')
+
 android {
-    compileSdk 34
-    buildToolsVersion = '34.0.0'
+    namespace 'com.ecocustomerapp'
+    compileSdk 36
 
     signingConfigs {
         release {
-            storeFile file('ecodriver.jks')
-            storePassword 'ecoeco'
-            keyAlias 'eco'
-            keyPassword 'ecoeco'
-        }
-        debug {
-            storeFile file('ecodriver.jks')
-            storePassword 'ecoeco'
-            keyAlias 'eco'
-            keyPassword 'ecoeco'
+            if (releaseStoreFile) {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'ECO_UPLOAD_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'ECO_UPLOAD_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'ECO_UPLOAD_KEY_PASSWORD')
+            }
         }
     }
 
     defaultConfig {
         applicationId "com.ecocustomerapp"
-        minSdkVersion 23
-        targetSdk 34
-        versionCode 11
-        versionName "1.3"
+        minSdk 23
+        targetSdk 36
+        versionCode 12
+        versionName "1.4"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        signingConfig signingConfigs.debug
+
+        buildConfigField("String", "OSM_URL", "\"https://nominatim.openstreetmap.org/\"")
+        buildConfigField("String", "API_KEY", "\"ABCXYZ123TEST\"")
+        // Public page where users can request account + data deletion (Play User Data policy).
+        buildConfigField("String", "DELETE_ACCOUNT_URL", "\"https://ecocustomerapp.com/delete-account\"")
+        manifestPlaceholders = [mapApiKeyValue: "AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8"]
     }
 
     buildFeatures {
-        dataBinding = true
-        // for view binding :
+        dataBinding true
         viewBinding true
         buildConfig true
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-    kotlin {
-        jvmToolchain {
-            languageVersion.set(JavaLanguageVersion.of(17))
-        }
-        // Or shorter:
-        jvmToolchain(17)
-        // For example:
-        jvmToolchain(17)
-    }
-    namespace 'com.ecocustomerapp'
 
     buildTypes {
         debug {
             firebaseAppDistribution {
                 serviceCredentialsFile = "$rootDir/ecocustomerapp.json"
-                artifactType="APK"
-                releaseNotesFile="$rootDir/debug_note.txt"
-                groups= "customer_app"
-                artifactPath = "app/build/outputs/apk/debug/app-debug.apk"
+                artifactType = "APK"
+                releaseNotesFile = "$rootDir/debug_note.txt"
+                groups = "customer_app"
             }
-
             buildConfigField("String", "BASE_URL", "\"https://ecocustomerapp.com/\"")
-            buildConfigField("String", "OSM_URL", "\"https://nominatim.openstreetmap.org/\"")
-            buildConfigField("String", "API_KEY", "\"ABCXYZ123TEST\"")
-            manifestPlaceholders = [mapApiKeyValue: "AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8"]
-            signingConfig signingConfigs.debug
         }
         release {
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             buildConfigField("String", "BASE_URL", "\"https://ecocustomerapp.com/\"")
-            buildConfigField("String", "OSM_URL", "\"https://nominatim.openstreetmap.org/\"")
-            buildConfigField("String", "API_KEY", "\"ABCXYZ123TEST\"")
-            manifestPlaceholders = [mapApiKeyValue: "AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8"]
-            signingConfig signingConfigs.release
+            if (releaseStoreFile) {
+                signingConfig signingConfigs.release
+            }
         }
     }
-}
 
-repositories {
-
-    google()
-    maven {
-        url 'https://maven.google.com/'
-        name 'Google'
+    lint {
+        // Keep release builds from being blocked by legacy lint debt; real issues still reported.
+        abortOnError false
+        checkReleaseBuilds true
     }
-    maven { url "https://jitpack.io" }
-    jcenter()
-    mavenCentral()
 }
 
 dependencies {
-    implementation fileTree(dir: "libs", include: ["*.jar"])
-    // android support libraries
-    implementation 'androidx.appcompat:appcompat:1.4.0'
-    implementation "androidx.recyclerview:recyclerview:1.2.1"
-    implementation "androidx.cardview:cardview:1.0.0"
-    implementation "com.google.android.material:material:1.4.0"
-    implementation 'androidx.vectordrawable:vectordrawable:1.1.0'
-    implementation 'androidx.vectordrawable:vectordrawable-animated:1.1.0'
-    implementation 'androidx.core:core-ktx:1.7.0'
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.5.31'
+    // AndroidX / UI
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.fragment:fragment:1.8.8'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+    implementation 'androidx.annotation:annotation:1.9.1'
+    implementation 'com.google.android.material:material:1.12.0'
 
-//    implementation "com.amitshekhar.android:rx2-android-networking:1.0.1"
+    // Lifecycle (MVVM)
+    def lifecycle_version = '2.9.1'
+    implementation "androidx.lifecycle:lifecycle-livedata:$lifecycle_version"
+    implementation "androidx.lifecycle:lifecycle-viewmodel:$lifecycle_version"
 
-    // swipe view
-//    implementation "com.mindorks:placeholderview:0.6.1"
+    // Images
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
 
-    // image
-    implementation "com.github.bumptech.glide:glide:4.11.0"
+    // Network
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.retrofit2:adapter-rxjava2:2.11.0'
+    implementation 'com.google.code.gson:gson:2.11.0'
 
-//    kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.5.31"
-    implementation 'androidx.navigation:navigation-fragment-ktx:2.3.5'
-    implementation 'androidx.navigation:navigation-ui-ktx:2.3.5'
-    implementation 'androidx.navigation:navigation-runtime-ktx:2.3.5'
-    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.4.0'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.4.0'
-    implementation 'androidx.annotation:annotation:1.3.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.2'
-    kapt "com.google.dagger:dagger-compiler:2.25.4"
-    kapt "com.google.dagger:dagger-android-processor:2.25.4"
+    // Database
+    def room_version = '2.6.1'
+    implementation "androidx.room:room-runtime:$room_version"
+    implementation "androidx.room:room-rxjava2:$room_version"
+    annotationProcessor "androidx.room:room-compiler:$room_version"
 
-    // network
+    // Dependency injection
+    def dagger_version = '2.51.1'
+    implementation "com.google.dagger:dagger:$dagger_version"
+    implementation "com.google.dagger:dagger-android-support:$dagger_version"
+    annotationProcessor "com.google.dagger:dagger-compiler:$dagger_version"
+    annotationProcessor "com.google.dagger:dagger-android-processor:$dagger_version"
 
-    implementation('com.squareup.retrofit2:converter-simplexml:2.7.1') {
-        exclude group: 'stax', module: 'stax-api'
-        exclude group: 'stax', module: 'stax'
-        exclude group: 'xpp3', module: 'xpp3'
-    }
-    implementation 'com.squareup.okhttp3:logging-interceptor:4.7.2'
-    implementation 'com.squareup.okhttp3:okhttp:4.7.2'
-    implementation 'com.squareup.okhttp3:okhttp-urlconnection:4.1.1'
-    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
-
-
-    // database
-    implementation "androidx.room:room-rxjava2:2.4.0"
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    kapt "androidx.room:room-compiler:2.4.0"
-
-    // parser
-    //network adapter
-    implementation 'com.squareup.retrofit2:adapter-rxjava2:2.6.1'
-    implementation "com.google.code.gson:gson:2.8.6"
-    implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
-
-
-//    // debug database
-    debugImplementation "com.amitshekhar.android:debug-db:1.0.6"
-
-    // dependency injection
-    implementation 'com.google.dagger:dagger:2.28.3'
-    annotationProcessor 'com.google.dagger:dagger-compiler:2.25.4'
-    annotationProcessor 'com.google.dagger:dagger-android-processor:2.25.4'
-    implementation 'com.google.dagger:dagger-android-support:2.25.4'
-
-    // reactive
-    implementation 'io.reactivex.rxjava2:rxjava:2.2.12'
+    // Reactive
+    implementation 'io.reactivex.rxjava2:rxjava:2.2.21'
     implementation 'io.reactivex.rxjava2:rxandroid:2.1.1'
 
-    // logger
-    implementation "com.jakewharton.timber:timber:4.7.1"
+    // Logging
+    implementation 'com.jakewharton.timber:timber:4.7.1'
 
-    // dependencies for local unit tests
-    testImplementation "junit:junit:4.13.1"
-    testImplementation 'org.mockito:mockito-core:3.0.0'
-    testAnnotationProcessor 'com.google.dagger:dagger-compiler:2.25.4'
-
-    // UI Testing
-    androidTestImplementation "androidx.test.espresso:espresso-core:3.4.0"
-    androidTestImplementation "androidx.test.espresso:espresso-intents:3.4.0"
-    androidTestImplementation 'org.mockito:mockito-core:3.0.0'
-    androidTestAnnotationProcessor 'com.google.dagger:dagger-compiler:2.25.4'
-
-    // view model
-    implementation 'androidx.lifecycle:lifecycle-extensions:2.2.0'
-    implementation 'androidx.lifecycle:lifecycle-common-java8:2.4.0'
-
-
-    implementation platform('com.google.firebase:firebase-bom:26.2.0')
-
-    implementation 'com.google.firebase:firebase-analytics'
-    //FCM
-    implementation 'com.google.firebase:firebase-messaging:23.0.0'
-
-    def work_version = '2.7.1'
-    def acraVersion = '5.7.0'
-
-    // (Java only)
+    // Background work
+    def work_version = '2.10.1'
     implementation "androidx.work:work-runtime:$work_version"
-//    implementation "org.apache.commons:commons-lang3:3.5"
-
-//   google  map & location
-
-    implementation 'com.google.android.gms:play-services-maps:18.0.1'
-    implementation 'com.google.android.gms:play-services-location:19.0.0'
-    implementation 'com.google.maps.android:android-maps-utils:0.5'
-
-
-    // optional - RxJava2 support
     implementation "androidx.work:work-rxjava2:$work_version"
-    // optional - Test helpers
-    androidTestImplementation "androidx.work:work-testing:$work_version"
 
-    implementation 'com.github.yalantis:ucrop:2.2.3'
+    // Firebase
+    implementation platform('com.google.firebase:firebase-bom:33.16.0')
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-messaging'
 
-    implementation 'com.squareup.picasso:picasso:2.71828'
-    // font
+    // Google Maps & location
+    implementation 'com.google.android.gms:play-services-maps:19.2.0'
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
+
+    // Fonts
     implementation 'io.github.inflationx:calligraphy3:3.1.1'
     implementation 'io.github.inflationx:viewpump:2.0.3'
-    implementation "ch.acra:acra-mail:$acraVersion"
 
-    implementation "ch.acra:acra-dialog:$acraVersion"
-
-
-
-
-}
-
-configurations.all {
-    resolutionStrategy.force 'com.google.code.findbugs:jsr305:1.3.9'
+    // Tests
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.12.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-intents:3.6.1'
+    androidTestImplementation "androidx.work:work-testing:$work_version"
 }
 
 apply plugin: 'com.google.gms.google-services'

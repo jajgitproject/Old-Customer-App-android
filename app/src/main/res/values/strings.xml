@@ -25,6 +25,9 @@
     <!--Drawer Menus-->
     <string name="about">About</string>
     <string name="logout">Logout</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_message">You will be taken to our account deletion page, where you can request permanent deletion of your Eco account and the personal data linked to it.</string>
+    <string name="delete_account_continue">Continue</string>
 
     <!--App Message-->
 

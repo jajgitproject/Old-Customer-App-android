@@ -29,6 +29,9 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.DataBindingUtil;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.databinding.ViewDataBinding;
 
 import com.ecocustomerapp.EcoApplication;
@@ -96,6 +99,26 @@ public abstract class BaseActivity<B extends ViewDataBinding, V extends BaseView
         performDependencyInjection(getBuildComponent());
         super.onCreate(savedInstanceState);
         performDataBinding();
+        applySystemBarInsets();
+    }
+
+    /**
+     * Apps targeting Android 15+ are always drawn edge-to-edge (the opt-out is ignored on 16).
+     * Pad the content root by the system bars, display cutout and keyboard so existing layouts
+     * are not drawn under the status/navigation bars.
+     */
+    private void applySystemBarInsets() {
+        View content = findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     public B getViewDataBinding() {

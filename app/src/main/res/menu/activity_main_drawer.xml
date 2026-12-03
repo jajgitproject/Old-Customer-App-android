@@ -44,6 +44,10 @@
             android:icon="@drawable/ic_share"
             android:title="@string/share" />
         <item
+            android:id="@+id/nav_delete_account"
+            android:icon="@drawable/ic_profile"
+            android:title="@string/delete_account" />
+        <item
             android:id="@+id/nav_logout"
             android:icon="@drawable/ic_logout"
             android:title="@string/logout" />

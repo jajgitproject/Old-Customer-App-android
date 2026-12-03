@@ -51,8 +51,6 @@ public interface DataManager extends DbHelper, PreferencesHelper, ApiHelper {
 
     Observable<Permission> seedLocationPermission(AppCompatActivity activity);
 
-    Observable<Permission> seedBackgroundLocationPermission(AppCompatActivity activity);
-
     Observable<Boolean> shouldShowRequestPermissionRationale(AppCompatActivity activity, int code, String... permissions);
 
     Observable<Boolean> seedDeviceId(Context context);

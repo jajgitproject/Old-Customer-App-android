@@ -23,9 +23,6 @@ import com.ecocustomerapp.di.component.DaggerAppComponent;
 import com.ecocustomerapp.utils.AppLogger;
 import com.ecocustomerapp.utils.CustomFontFamily;
 
-import org.acra.ACRA;
-import org.acra.annotation.AcraDialog;
-import org.acra.annotation.AcraMailSender;
 
 import javax.inject.Inject;
 
@@ -38,7 +35,6 @@ import io.github.inflationx.viewpump.ViewPump;
  * Created by amitshekhar on 07/07/17.
  */
 
-@AcraMailSender(mailTo = "saurabhsriomi@gmail.com")
 public class EcoApplication extends Application {
     CustomFontFamily customFontFamily;
     public AppComponent appComponent;
@@ -49,7 +45,6 @@ public class EcoApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        ACRA.init(this);
 
         appComponent = DaggerAppComponent.builder()
                 .application(this)
